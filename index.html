@@ -53,6 +53,19 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <!-- Records en game over: se muestra solo al terminar la partida -->
+        <div id="gameover-records" class="records-block" hidden>
+          <p id="new-record-msg" class="new-record" hidden></p>
+          <form id="record-form" class="record-form" hidden>
+            <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" aria-label="Nombre del jugador" />
+            <button type="submit" class="small-btn">Guardar</button>
+          </form>
+          <table class="records-table">
+            <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr></thead>
+            <tbody id="gameover-records-body"></tbody>
+          </table>
+          <p class="records-stats" id="gameover-stats"></p>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
@@ -76,6 +89,23 @@
           <select id="start-level"></select>
         </label>
         <p class="pause-hint">Se aplica al reiniciar o en la próxima partida</p>
+      </div>
+    </div>
+
+    <!-- ---- Pantalla de inicio ---- -->
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box">
+        <p class="start-title">TETRIS</p>
+        <div class="records-block">
+          <span class="label">MEJORES PUNTUACIONES</span>
+          <table class="records-table">
+            <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr></thead>
+            <tbody id="start-records-body"></tbody>
+          </table>
+          <p class="records-stats" id="start-stats"></p>
+        </div>
+        <button id="play-btn" type="button">Jugar</button>
+        <button id="reset-records-btn" type="button" class="small-btn danger-btn">Borrar records</button>
       </div>
     </div>
   </div>

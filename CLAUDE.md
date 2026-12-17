@@ -30,6 +30,7 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 - **Bucle de juego**: `loop(ts)` con `requestAnimationFrame` acumula `dt` en `dropAccum` y baja la pieza al superar `dropInterval`; redibuja todo el tablero cada frame. Pausa y game over usan `cancelAnimationFrame(animId)`.
 - **Nivel y velocidad** se fijan en `init()`, que copia `startLevel` (selector "Nivel inicial" del menú de pausa) a `gameStartLevel` para que el cambio solo afecte a la próxima partida, y se recalculan en `clearLines()`: nivel = `gameStartLevel + floor(lines/10)`, `dropInterval = max(100, 1000 − (level−1)·90)`.
 - **HUD**: `updateHUD()` se llama tras cada tecla y al limpiar líneas; `drawNext()` se llama en cada `spawn()`.
+- **Arranque y records** (bloques `// ---- Records ----` y `// ---- Pantalla de inicio ----` al final de `game.js`): al cargar se llama a `showStartScreen()`, no a `init()`; el botón "Jugar" pone `gameStarted = true` y llama a `init()`. El manejador de `keydown` ignora las teclas si `!gameStarted` o si el foco está en un `<input>` (nombre del récord). Ganchos en el código del juego: `lockPiece()` llama a `updateCombo()`, `init()` a `resetRecordsState()` y `endGame()` a `showGameOverRecords()`. Persistencia en `localStorage` (`tetris-records`, `tetris-stats`) con lectura tolerante a JSON inválido; los nombres se pintan siempre con `textContent`.
 
 ## Restricciones
 
