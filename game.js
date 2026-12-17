@@ -109,7 +109,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = gameStartLevel + Math.floor(lines / 10); // nunca baja del nivel inicial de esta partida
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -233,13 +233,14 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hidePauseMenu();
+    ignoreRepeat = true; // ignora la autorrepetición de teclas mantenidas al salir del menú
+    dropAccum = 0;
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showPauseMenu();
   }
 }
 
@@ -265,23 +266,105 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  gameStartLevel = startLevel; // el selector solo afecta a la próxima partida
+  level = gameStartLevel;
+  ignoreRepeat = true; // p. ej. una flecha mantenida al pulsar "Reiniciar"
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  hidePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
+// ---- Menú de pausa ----
+const MAX_START_LEVEL = 10;
+const pauseMenu = document.getElementById('pause-menu');
+const pauseResumeBtn = document.getElementById('pause-resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const startLevelSelect = document.getElementById('start-level');
+
+let startLevel = 1;      // nivel con el que empieza la próxima partida (selector)
+let gameStartLevel = 1;  // nivel inicial de la partida en curso (fijado en init)
+let ignoreRepeat = false; // true justo después de cerrar el menú hasta una pulsación nueva
+
+for (let lv = 1; lv <= MAX_START_LEVEL; lv++) {
+  startLevelSelect.add(new Option(String(lv), String(lv)));
+}
+startLevelSelect.value = String(startLevel);
+
+function showPauseMenu() {
+  pauseMenu.classList.remove('hidden');
+  pauseResumeBtn.focus();
+}
+
+function hidePauseMenu() {
+  // Quitar el foco evita que Espacio/Enter vuelvan a activar un botón del menú
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+  pauseControls.hidden = true;
+  pauseControlsBtn.setAttribute('aria-expanded', 'false');
+}
+
+function pauseMenuItems() {
+  return [pauseResumeBtn, pauseRestartBtn, pauseControlsBtn, startLevelSelect];
+}
+
+// Navegación por teclado dentro del menú: ↑/↓ cambian de opción, ←/→ cambian el nivel.
+// Enter/Espacio los gestiona el propio botón enfocado.
+function handlePauseMenuKey(e) {
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+    e.preventDefault();
+    const items = pauseMenuItems();
+    const idx = items.indexOf(document.activeElement);
+    const dir = e.code === 'ArrowDown' ? 1 : -1;
+    const nextIdx = idx === -1 ? 0 : (idx + dir + items.length) % items.length;
+    items[nextIdx].focus();
+  } else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') &&
+             document.activeElement === startLevelSelect) {
+    e.preventDefault();
+    const dir = e.code === 'ArrowRight' ? 1 : -1;
+    const lv = Math.min(MAX_START_LEVEL, Math.max(1, Number(startLevelSelect.value) + dir));
+    startLevelSelect.value = String(lv);
+    startLevel = lv;
+  } else if (e.code === 'Space' && !pauseMenu.contains(document.activeElement)) {
+    e.preventDefault(); // sin opción enfocada, Espacio no debe hacer scroll
+  }
+}
+
+pauseResumeBtn.addEventListener('click', () => { if (paused) togglePause(); });
+pauseRestartBtn.addEventListener('click', init);
+pauseControlsBtn.addEventListener('click', () => {
+  pauseControls.hidden = !pauseControls.hidden;
+  pauseControlsBtn.setAttribute('aria-expanded', String(!pauseControls.hidden));
+});
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value);
+});
+
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    // Escape sobre el selector de nivel puede estar cerrando su desplegable:
+    // no reanudar, solo devolver el foco a "Reanudar"
+    if (paused && e.code === 'Escape' && document.activeElement === startLevelSelect) {
+      pauseResumeBtn.focus();
+      return;
+    }
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused) { handlePauseMenuKey(e); return; }
+  if (gameOver) return;
+  if (e.repeat && ignoreRepeat) return;
+  ignoreRepeat = false;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
