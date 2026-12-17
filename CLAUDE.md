@@ -23,12 +23,13 @@ Tres archivos: `index.html` (DOM y dos `<canvas>`), `style.css` (tema oscuro) y 
 
 Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 
-- **Estado global mutable**: `board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId` son variables de nivel superior que `init()` reinicia. El botón "Reiniciar" llama directamente a `init()`.
+- **Estado global mutable**: `board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId`, `ignoreRepeat` son variables de nivel superior que `init()` reinicia. `startLevel` (nivel inicial elegido en el menú de pausa) **no** lo reinicia `init()`: se aplica en la siguiente partida. Los botones "Reiniciar" (Game Over y menú de pausa) llaman directamente a `init()`.
 - **Codificación de piezas y colores**: el índice de tipo (1–7) se usa a la vez como índice en `PIECES`, valor de las celdas de la forma, valor guardado en `board` y índice en `COLORS`. `0` = celda vacía. Añadir o reordenar piezas exige mantener alineados `PIECES` y `COLORS` (y el `* 7` de `randomPiece`).
 - **Ciclo de vida de una pieza**: `spawn()` mueve `next` → `current` y genera una nueva `next`; si la pieza recién generada colisiona se llama a `endGame()`. Al fijar una pieza siempre se recorre `lockPiece()` → `merge()` → `clearLines()` → `spawn()`.
 - **`collide(shape, ox, oy)`** es el único chequeo de colisión; lo usan movimiento, rotación (con wall kicks `[0,-1,1,-2,2]` en `tryRotate`), caída, `ghostY()` y la detección de game over. Permite `y < 0` (filas por encima del tablero).
 - **Bucle de juego**: `loop(ts)` con `requestAnimationFrame` acumula `dt` en `dropAccum` y baja la pieza al superar `dropInterval`; redibuja todo el tablero cada frame. Pausa y game over usan `cancelAnimationFrame(animId)`.
-- **Nivel y velocidad** se recalculan solo en `clearLines()`: nivel = `floor(lines/10)+1`, `dropInterval = max(100, 1000 − (level−1)·90)`.
+- **Overlay y menú de pausa**: `showOverlay('pause' | 'gameover')` decide qué se ve (`#pause-menu` / `#controls-view` / `#restart-btn`); `hideOverlay()` lo oculta y quita el foco de sus botones. `P`/`Escape` llaman a `togglePause()` → `pause()` / `resume()` (o vuelven del submenú de controles). Con `paused || gameOver` el listener de teclado no toca la pieza; tras `resume()`/`init()`, `ignoreRepeat` descarta autorrepeticiones de teclas mantenidas hasta una pulsación nueva.
+- **Nivel y velocidad** se fijan en `init()` (`level = startLevel`) y se recalculan solo en `clearLines()`: nivel = `startLevel + floor(lines/10)`, `dropInterval = speedFor(level) = max(100, 1000 − (level−1)·90)`.
 - **HUD**: `updateHUD()` se llama tras cada tecla y al limpiar líneas; `drawNext()` se llama en cada `spawn()`.
 
 ## Restricciones
@@ -36,6 +37,3 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 - Si se cambian `COLS`, `ROWS` o `BLOCK`, hay que ajustar `width`/`height` de `<canvas id="board">` en `index.html` (`COLS×BLOCK` × `ROWS×BLOCK`, actualmente 300×600). El canvas de siguiente pieza (120×120) asume formas de hasta 4×4 con bloques de 30 px.
 - El README documenta controles, puntuación y parámetros configurables; mantenerlo sincronizado si se cambian.
 
-## Comportamientos actuales a tener en cuenta
-
-- Al reanudar desde la pausa, `togglePause()` no vuelve a ocultar el overlay.

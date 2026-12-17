@@ -215,20 +215,104 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
-  margin-top: 8px;
-  background: var(--accent);
-  color: var(--btn-text);
-  border: none;
+[hidden] {
+  display: none !important;
+}
+
+/* ---- Botones del overlay ---- */
+.overlay-box button {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
   border-radius: 6px;
   padding: 10px 28px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 1px;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 
-#restart-btn:hover {
+.overlay-box button:hover {
+  border-color: var(--accent);
+}
+
+.overlay-box button.primary {
+  background: var(--accent);
+  color: var(--btn-text);
+  border-color: var(--accent);
+}
+
+.overlay-box button.primary:hover {
   background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.overlay-box button:focus-visible,
+#start-level:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#restart-btn {
+  margin-top: 8px;
+}
+
+/* ---- Menú de pausa ---- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 190px;
+  margin-top: 8px;
+}
+
+.level-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+#start-level {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.menu-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.controls-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.controls-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.controls-list li span {
+  display: flex;
+  gap: 4px;
+  min-width: 80px;
+  justify-content: flex-end;
 }
