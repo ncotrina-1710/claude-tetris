@@ -25,6 +25,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
   - [Personalización](#personalización)
+  - [Triaje automático de issues](#triaje-automático-de-issues)
   - [Licencia](#licencia)
 
 ---
@@ -178,6 +179,17 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
+
+---
+
+## Triaje automático de issues
+
+El workflow `.github/workflows/claude-issue-triage.yml` analiza con Claude cada issue nuevo y cada edición de su título o descripción:
+
+- **Labels**: asigna 1 de tipo (`bug`, `enhancement`, `documentation`, `question`, `accessibility`…), 1 de prioridad (`prioridad: alta` / `media` / `baja`) y 1 o más de área (`área: controles`, `área: renderizado`, `área: lógica`, `área: puntuación`, `área: UI`). Los labels de prioridad y área se crean automáticamente si no existen.
+- **Diagnóstico**: publica un único comentario con resumen, archivos y funciones implicados, causa probable, enfoque de solución, criterios de aceptación y preguntas abiertas. Al editar el issue se actualiza ese mismo comentario.
+- Claude solo lee el código; no lo modifica.
+- Requiere el secret `CLAUDE_CODE_OAUTH_TOKEN` (el mismo que usan los otros workflows de Claude).
 
 ---
 

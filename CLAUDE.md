@@ -1,0 +1,42 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Idioma
+
+Trabajar todo en español: respuestas, comentarios, mensajes de commit y textos visibles en la interfaz del juego (p. ej. "Reiniciar", "Puntuación", "PAUSA").
+
+## Ejecución
+
+Proyecto de Tetris en JavaScript vanilla + Canvas 2D. No hay `package.json`, bundler, transpilador, linter ni tests: no hay nada que instalar ni compilar.
+
+```bash
+start index.html             # abrir directamente en Windows
+python -m http.server 8000   # o servir estáticamente y abrir http://localhost:8000
+```
+
+Para verificar cambios hay que abrir el juego en el navegador y jugarlo.
+
+## Arquitectura
+
+Tres archivos: `index.html` (DOM y dos `<canvas>`), `style.css` (tema oscuro) y `game.js` (toda la lógica, script clásico en modo `'use strict'`, sin módulos).
+
+Puntos clave de `game.js` que requieren leer varias partes para entenderse:
+
+- **Estado global mutable**: `board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId` son variables de nivel superior que `init()` reinicia. El botón "Reiniciar" llama directamente a `init()`.
+- **Codificación de piezas y colores**: el índice de tipo (1–7) se usa a la vez como índice en `PIECES`, valor de las celdas de la forma, valor guardado en `board` y índice en `COLORS`. `0` = celda vacía. Añadir o reordenar piezas exige mantener alineados `PIECES` y `COLORS` (y el `* 7` de `randomPiece`).
+- **Ciclo de vida de una pieza**: `spawn()` mueve `next` → `current` y genera una nueva `next`; si la pieza recién generada colisiona se llama a `endGame()`. Al fijar una pieza siempre se recorre `lockPiece()` → `merge()` → `clearLines()` → `spawn()`.
+- **`collide(shape, ox, oy)`** es el único chequeo de colisión; lo usan movimiento, rotación (con wall kicks `[0,-1,1,-2,2]` en `tryRotate`), caída, `ghostY()` y la detección de game over. Permite `y < 0` (filas por encima del tablero).
+- **Bucle de juego**: `loop(ts)` con `requestAnimationFrame` acumula `dt` en `dropAccum` y baja la pieza al superar `dropInterval`; redibuja todo el tablero cada frame. Pausa y game over usan `cancelAnimationFrame(animId)`.
+- **Nivel y velocidad** se recalculan solo en `clearLines()`: nivel = `floor(lines/10)+1`, `dropInterval = max(100, 1000 − (level−1)·90)`.
+- **HUD**: `updateHUD()` se llama tras cada tecla y al limpiar líneas; `drawNext()` se llama en cada `spawn()`.
+
+## Restricciones
+
+- Si se cambian `COLS`, `ROWS` o `BLOCK`, hay que ajustar `width`/`height` de `<canvas id="board">` en `index.html` (`COLS×BLOCK` × `ROWS×BLOCK`, actualmente 300×600). El canvas de siguiente pieza (120×120) asume formas de hasta 4×4 con bloques de 30 px.
+- El README documenta controles, puntuación y parámetros configurables; mantenerlo sincronizado si se cambian.
+
+## Comportamientos actuales a tener en cuenta
+
+- Al reanudar desde la pausa, `togglePause()` no vuelve a ocultar el overlay.
+- Cuando el game over ocurre dentro de `loop()` (caída automática), `endGame()` cancela el frame, pero `loop()` continúa y vuelve a pedir `requestAnimationFrame`, así que el bucle sigue corriendo tras el game over.
