@@ -39,4 +39,3 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 ## Comportamientos actuales a tener en cuenta
 
 - Al reanudar desde la pausa, `togglePause()` no vuelve a ocultar el overlay.
-- Cuando el game over ocurre dentro de `loop()` (caída automática), `endGame()` cancela el frame, pero `loop()` continúa y vuelve a pedir `requestAnimationFrame`, así que el bucle sigue corriendo tras el game over.
