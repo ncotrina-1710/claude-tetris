@@ -28,7 +28,7 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 - **Ciclo de vida de una pieza**: `spawn()` mueve `next` → `current` y genera una nueva `next`; si la pieza recién generada colisiona se llama a `endGame()`. Al fijar una pieza siempre se recorre `lockPiece()` → `merge()` → `clearLines()` → `spawn()`.
 - **`collide(shape, ox, oy)`** es el único chequeo de colisión; lo usan movimiento, rotación (con wall kicks `[0,-1,1,-2,2]` en `tryRotate`), caída, `ghostY()` y la detección de game over. Permite `y < 0` (filas por encima del tablero).
 - **Bucle de juego**: `loop(ts)` con `requestAnimationFrame` acumula `dt` en `dropAccum` y baja la pieza al superar `dropInterval`; redibuja todo el tablero cada frame. Pausa y game over usan `cancelAnimationFrame(animId)`.
-- **Nivel y velocidad** se recalculan solo en `clearLines()`: nivel = `floor(lines/10)+1`, `dropInterval = max(100, 1000 − (level−1)·90)`.
+- **Nivel y velocidad** se fijan en `init()`, que copia `startLevel` (selector "Nivel inicial" del menú de pausa) a `gameStartLevel` para que el cambio solo afecte a la próxima partida, y se recalculan en `clearLines()`: nivel = `gameStartLevel + floor(lines/10)`, `dropInterval = max(100, 1000 − (level−1)·90)`.
 - **HUD**: `updateHUD()` se llama tras cada tecla y al limpiar líneas; `drawNext()` se llama en cada `spawn()`.
 
 ## Restricciones
@@ -38,4 +38,4 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 
 ## Comportamientos actuales a tener en cuenta
 
-- Al reanudar desde la pausa, `togglePause()` no vuelve a ocultar el overlay.
+- La pausa (`P`/`Escape`) abre un menú propio (`#pause-menu`, separado del overlay de game over `#overlay`). `togglePause()` lo muestra/oculta; al reanudar resetea `dropAccum`/`lastTime`, quita el foco de los botones del menú y activa `ignoreRepeat` para descartar la autorrepetición de teclas mantenidas. Con el menú abierto las teclas de juego se ignoran (solo navegan el menú).
