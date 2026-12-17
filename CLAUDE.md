@@ -23,13 +23,17 @@ Tres archivos: `index.html` (DOM y dos `<canvas>`), `style.css` (tema oscuro) y 
 
 Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 
-- **Estado global mutable**: `board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId` son variables de nivel superior que `init()` reinicia. El botón "Reiniciar" llama directamente a `init()`.
+- **Estado global mutable**: `board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId`, `started`, `combo`, `maxCombo`, `pendingRecord` son variables de nivel superior que `init()` reinicia. El botón "Reiniciar"/"Jugar" llama a `startGame()`, que guarda el récord pendiente y llama a `init()`.
 - **Codificación de piezas y colores**: el índice de tipo (1–7) se usa a la vez como índice en `PIECES`, valor de las celdas de la forma, valor guardado en `board` y índice en `COLORS`. `0` = celda vacía. Añadir o reordenar piezas exige mantener alineados `PIECES` y `COLORS` (y el `* 7` de `randomPiece`).
 - **Ciclo de vida de una pieza**: `spawn()` mueve `next` → `current` y genera una nueva `next`; si la pieza recién generada colisiona se llama a `endGame()`. Al fijar una pieza siempre se recorre `lockPiece()` → `merge()` → `clearLines()` → `spawn()`.
 - **`collide(shape, ox, oy)`** es el único chequeo de colisión; lo usan movimiento, rotación (con wall kicks `[0,-1,1,-2,2]` en `tryRotate`), caída, `ghostY()` y la detección de game over. Permite `y < 0` (filas por encima del tablero).
 - **Bucle de juego**: `loop(ts)` con `requestAnimationFrame` acumula `dt` en `dropAccum` y baja la pieza al superar `dropInterval`; redibuja todo el tablero cada frame. Pausa y game over usan `cancelAnimationFrame(animId)`.
 - **Nivel y velocidad** se recalculan solo en `clearLines()`: nivel = `floor(lines/10)+1`, `dropInterval = max(100, 1000 − (level−1)·90)`.
 - **HUD**: `updateHUD()` se llama tras cada tecla y al limpiar líneas; `drawNext()` se llama en cada `spawn()`.
+- **Pantalla de inicio**: al cargar se llama a `showStartScreen()` (no a `init()`); `started` es `false` hasta pulsar "Jugar"/`Enter` (`startGame()` → `init()`), y mientras tanto el teclado y la pausa se ignoran.
+- **Overlay**: `showOverlay(mode)` (`'start' | 'pause' | 'gameover'`) gestiona título, texto del botón y visibilidad del formulario de nombre y de la tabla de récords. Los elementos ocultos usan la clase `hidden`.
+- **Récords**: objeto global `records` (`top`, `bestCombo`, `maxLines`, `lastName`) persistido en `localStorage` bajo `tetris-records` con `loadRecords()`/`saveRecords()`. `endGame()` actualiza los máximos globales y, si `qualifies(score)`, activa `pendingRecord` y pide el nombre; `startGame()` guarda el récord pendiente si no se pulsó "Guardar".
+- **Combo**: `combo`/`maxCombo` se actualizan en `clearLines()` (piezas seguidas que limpian líneas; vuelve a 0 al fijar sin limpiar). No afecta a la puntuación.
 
 ## Restricciones
 
