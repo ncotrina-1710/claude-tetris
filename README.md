@@ -44,6 +44,11 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Tema oscuro / claro**: interruptor en el panel lateral (oscuro por defecto); no reinicia la partida.
+- **Skins visuales**: selector "Aspecto" en el panel lateral que cambia la apariencia sin recargar ni reiniciar la partida. La elección se guarda en `localStorage` (clave `tetris-skin`):
+  - **Retro** — bloques cuadrados y colores planos (por defecto).
+  - **Neón** — fondo negro y bloques con brillo (`shadowBlur`).
+  - **Pastel** — colores suaves y esquinas redondeadas.
+  - **Pixel art** — bisel claro/oscuro y textura de píxeles sobre cada bloque.
 
 ---
 
@@ -111,6 +116,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_ mediante variables 
 Contiene toda la lógica del juego. A grandes rasgos:
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
+- **Skins** (`SKINS` / `applySkin`): `COLORS` apunta a la paleta de la skin activa y `drawBlock` delega en la función de dibujo de esa skin; el fondo del canvas solo se pinta si la skin define `boardBg` (si no, se usa el del tema claro/oscuro).
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
@@ -175,7 +181,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `SKINS`        | Skins: paleta por tipo de pieza (`colors`), fondo (`boardBg`), rejilla (`grid`) y `drawBlock` | `retro`, `neon`, `pastel`, `pixel` |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
