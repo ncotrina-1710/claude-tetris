@@ -11,8 +11,8 @@ const COLORS = [
   '#ba68c8', // T - purple
   '#81c784', // S - green
   '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
+  '#90caf9', // J - azul pálido
+  '#c5cae9', // L - azul pálido lavanda
 ];
 
 const PIECES = [
