@@ -13,6 +13,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
 - [Tetris](#tetris)
   - [Tabla de contenidos](#tabla-de-contenidos)
   - [Qué hace el proyecto](#qué-hace-el-proyecto)
+  - [Records y combos](#records-y-combos)
   - [Cómo ejecutar el juego](#cómo-ejecutar-el-juego)
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
@@ -44,6 +45,23 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Tema oscuro / claro**: interruptor en el panel lateral (oscuro por defecto); no reinicia la partida.
+- **Pantalla de inicio**: muestra el top 5 y las estadísticas históricas; la partida no empieza hasta pulsar **Jugar**.
+- **Tabla de records local** (ver [Records y combos](#records-y-combos)).
+
+---
+
+## Records y combos
+
+Los records se guardan en el `localStorage` del navegador (solo en este equipo y navegador):
+
+- **Top 5** de puntuaciones, con nombre del jugador, puntos, líneas y mejor combo de la partida. Clave `tetris-records` (JSON: lista de `{ name, score, lines, combo, date }`).
+- **Mejor combo** y **líneas máximas** históricos. Clave `tetris-stats` (JSON: `{ bestCombo, maxLines }`).
+- Se muestran en la pantalla de inicio y en el overlay de **Game Over**.
+- Al terminar la partida, si la puntuación (mayor que 0) entra en el top 5 aparece **"¡Nuevo récord!"** (o el puesto conseguido) y un campo para escribir el nombre (máx. 12 caracteres). `Enter` o **Guardar** lo registran y la fila nueva aparece resaltada en la tabla. Sin nombre se guarda como "Anónimo".
+- El botón **Borrar records** de la pantalla de inicio elimina el top 5 y las estadísticas (pide confirmación).
+- **Combo**: número de piezas fijadas consecutivas que limpian al menos una línea; una pieza que se fija sin limpiar líneas lo reinicia a 0. Es solo estadístico: no da puntos extra.
+
+Mientras se escribe el nombre o se está en la pantalla de inicio, las teclas del juego no tienen efecto.
 
 ---
 
@@ -100,7 +118,8 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para los estados **PAUSA** y **GAME OVER** (este último con la tabla de records y el campo de nombre).
+- Un overlay `#start-screen` con la pantalla de inicio (top 5, estadísticas, **Jugar** y **Borrar records**).
 
 ### 2. `style.css`
 
@@ -123,6 +142,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStartScreen()                   → tablero vacío + top 5; espera a "Jugar"
+  ↓ (clic en Jugar)
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -138,7 +159,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**, que actualiza las estadísticas históricas y, si procede, pide el nombre para el top 5.
 
 ---
 
@@ -160,7 +181,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris y los records (~550 líneas)
 └── README.md
 ```
 
