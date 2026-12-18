@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -44,6 +45,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Tema oscuro / claro**: interruptor en el panel lateral (oscuro por defecto); no reinicia la partida.
+- **Tabla de récords local** (`localStorage`): top 5 puntuaciones con nombre, mejor combo y máximo de líneas. Ver [Récords](#récords).
 
 ---
 
@@ -88,6 +90,21 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 
+En la pantalla de inicio y en la de game over, `Enter` o `Espacio` pulsan el botón **Jugar** / **Reiniciar**. Mientras se escribe el nombre del récord, las teclas del juego se ignoran.
+
+---
+
+## Récords
+
+Las mejores puntuaciones se guardan en el `localStorage` del navegador (clave `tetris-records`), así que persisten entre sesiones en el mismo navegador.
+
+- **Top 5**: nombre, puntos y líneas. Se muestra en la **pantalla de inicio** (al abrir el juego) y en el overlay de **game over**.
+- **Entrar en el top**: si la puntuación de la partida entra en el top 5, el game over muestra el puesto conseguido, la fila resaltada en dorado y un campo para escribir el nombre (máx. 12 caracteres, se recuerda el último usado). Se guarda con **Guardar**, con `Enter` o al pulsar **Reiniciar** (si se deja vacío queda como "Anónimo"). Con empate, la puntuación nueva queda por debajo de la existente.
+- **Mejor combo**: mayor número de piezas seguidas que limpian al menos una línea en una misma partida.
+- **Líneas máx.**: mayor número de líneas conseguidas en una partida.
+- Si la partida bate el mejor combo o las líneas máximas, el valor se resalta en dorado.
+- **Borrar récords**: botón bajo la tabla; pide confirmación y borra el top 5, el mejor combo y las líneas máximas.
+
 ---
 
 ## Cómo funciona
@@ -100,7 +117,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de **inicio** y los estados **PAUSA** y **GAME OVER**; en inicio y game over incluye la tabla de récords.
 
 ### 2. `style.css`
 
@@ -123,6 +140,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStart()                         → tablero vacío + overlay de inicio con récords
+  ↓ botón "Jugar"
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -178,6 +197,9 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `MAX_RECORDS`  | Puntuaciones guardadas en la tabla       | `5`                   |
+| `NAME_MAX`     | Longitud máxima del nombre del jugador   | `12`                  |
+| `RECORDS_KEY`  | Clave de `localStorage` de los récords   | `'tetris-records'`    |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
