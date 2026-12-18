@@ -28,14 +28,11 @@ Puntos clave de `game.js` que requieren leer varias partes para entenderse:
 - **Ciclo de vida de una pieza**: `spawn()` mueve `next` → `current` y genera una nueva `next`; si la pieza recién generada colisiona se llama a `endGame()`. Al fijar una pieza siempre se recorre `lockPiece()` → `merge()` → `clearLines()` → `spawn()`.
 - **`collide(shape, ox, oy)`** es el único chequeo de colisión; lo usan movimiento, rotación (con wall kicks `[0,-1,1,-2,2]` en `tryRotate`), caída, `ghostY()` y la detección de game over. Permite `y < 0` (filas por encima del tablero).
 - **Bucle de juego**: `loop(ts)` con `requestAnimationFrame` acumula `dt` en `dropAccum` y baja la pieza al superar `dropInterval`; redibuja todo el tablero cada frame. Pausa y game over usan `cancelAnimationFrame(animId)`.
-- **Nivel y velocidad** se recalculan solo en `clearLines()`: nivel = `floor(lines/10)+1`, `dropInterval = max(100, 1000 − (level−1)·90)`.
+- **Nivel y velocidad** se recalculan en `init()` y `clearLines()`: nivel = `startLevel + floor(lines/10)`, `dropInterval = speedFor(level) = max(100, 1000 − (level−1)·90)`. `startLevel` se elige en el menú de pausa y solo se aplica al llamar a `init()`.
+- **Menú de pausa** (`#pause-menu`, separado del overlay de game over): `openPauseMenu()` / `resume()` / `togglePause()`. Con `paused` activo, el `keydown` solo navega el menú (`handleMenuKey`); al reanudar o reiniciar, `ignoreRepeat` descarta repeticiones de teclas mantenidas.
 - **HUD**: `updateHUD()` se llama tras cada tecla y al limpiar líneas; `drawNext()` se llama en cada `spawn()`.
 
 ## Restricciones
 
 - Si se cambian `COLS`, `ROWS` o `BLOCK`, hay que ajustar `width`/`height` de `<canvas id="board">` en `index.html` (`COLS×BLOCK` × `ROWS×BLOCK`, actualmente 300×600). El canvas de siguiente pieza (120×120) asume formas de hasta 4×4 con bloques de 30 px.
 - El README documenta controles, puntuación y parámetros configurables; mantenerlo sincronizado si se cambian.
-
-## Comportamientos actuales a tener en cuenta
-
-- Al reanudar desde la pausa, `togglePause()` no vuelve a ocultar el overlay.
