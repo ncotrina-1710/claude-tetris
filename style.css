@@ -41,6 +41,16 @@
   --block-highlight: rgba(255, 255, 255, 0.35);
 }
 
+/* ---- Skins (después de los temas para ganar en la cascada) ---- */
+[data-skin="neon"] {
+  --board-bg: #000000;
+  --grid: #0d0d16;
+}
+
+[data-skin="neon"] #board {
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.25);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -130,8 +140,9 @@ body {
   border-radius: 4px;
 }
 
-/* ---- Interruptor de tema ---- */
-#theme-toggle {
+/* ---- Interruptor de tema y selector de skin ---- */
+#theme-toggle,
+#skin-select {
   background: var(--kbd-bg);
   color: var(--text);
   border: 1px solid var(--kbd-border);
@@ -143,11 +154,13 @@ body {
   text-align: left;
 }
 
-#theme-toggle:hover {
+#theme-toggle:hover,
+#skin-select:hover {
   border-color: var(--accent);
 }
 
-#theme-toggle:focus-visible {
+#theme-toggle:focus-visible,
+#skin-select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
