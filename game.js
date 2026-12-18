@@ -143,6 +143,23 @@ const menuMain = document.getElementById('menu-main');
 const menuControls = document.getElementById('menu-controls');
 const startLevelSelect = document.getElementById('start-level');
 
+const newRecordForm = document.getElementById('new-record');
+const newRecordMsg = document.getElementById('new-record-msg');
+const playerNameInput = document.getElementById('player-name');
+const recordsSection = document.getElementById('records');
+const recordsBody = document.getElementById('records-body');
+const bestComboEl = document.getElementById('best-combo');
+const maxLinesEl = document.getElementById('max-lines');
+const bestComboBox = document.getElementById('best-combo-box');
+const maxLinesBox = document.getElementById('max-lines-box');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
+
+// ---- Récords (localStorage) ----
+const RECORDS_KEY = 'tetris-records';
+const LAST_NAME_KEY = 'tetris-last-name';
+const MAX_RECORDS = 5;
+const NAME_MAX = 12;
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 // Nivel con el que empieza la próxima partida (elegido en el menú de pausa)
 let startLevel = 1;
@@ -151,6 +168,104 @@ let ignoreRepeat = false;
 
 function speedFor(lvl) {
   return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+let combo, maxCombo; // combo = piezas seguidas que limpian líneas en la partida actual
+
+let records = loadRecords();
+let pendingRecord = null; // { rank, entry } puntuación que entra en el top y aún no tiene nombre
+let savedRank = -1;       // posición de la última puntuación guardada, para resaltarla
+let newBest = { combo: false, lines: false };
+let overlayMode = null;   // 'start' | 'pause' | 'gameover'
+
+function emptyRecords() {
+  return { scores: [], bestCombo: 0, maxLines: 0 };
+}
+
+function loadRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (data && Array.isArray(data.scores)) {
+      return {
+        scores: data.scores
+          .filter(e => e && typeof e.score === 'number')
+          .slice(0, MAX_RECORDS)
+          .map(e => ({ name: String(e.name || 'Anónimo').slice(0, NAME_MAX), score: e.score, lines: e.lines | 0, combo: e.combo | 0 })),
+        bestCombo: data.bestCombo | 0,
+        maxLines: data.maxLines | 0,
+      };
+    }
+  } catch (e) { /* datos corruptos o localStorage no disponible */ }
+  return emptyRecords();
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch (e) { /* localStorage no disponible: los récords solo duran esta sesión */ }
+}
+
+// Posición (0-based) que ocuparía una puntuación en el top, o -1 si no entra.
+// Con empate, la puntuación nueva queda por debajo de la existente.
+function rankFor(value) {
+  if (value <= 0) return -1;
+  const i = records.scores.findIndex(e => value > e.score);
+  if (i !== -1) return i;
+  return records.scores.length < MAX_RECORDS ? records.scores.length : -1;
+}
+
+function renderRecords() {
+  let list = records.scores;
+  let highlight = savedRank;
+  if (pendingRecord) {
+    list = records.scores.slice();
+    list.splice(pendingRecord.rank, 0, { ...pendingRecord.entry, name: '???' });
+    list = list.slice(0, MAX_RECORDS);
+    highlight = pendingRecord.rank;
+  }
+
+  recordsBody.replaceChildren();
+  if (!list.length) {
+    const tr = document.createElement('tr');
+    tr.className = 'empty';
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.textContent = 'Sin récords todavía';
+    tr.appendChild(td);
+    recordsBody.appendChild(tr);
+  }
+  list.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    if (i === highlight) tr.className = 'highlight';
+    for (const text of [i + 1, e.name, e.score.toLocaleString(), e.lines]) {
+      const td = document.createElement('td');
+      td.textContent = text; // textContent: el nombre nunca se interpreta como HTML
+      tr.appendChild(td);
+    }
+    recordsBody.appendChild(tr);
+  });
+
+  bestComboEl.textContent = records.bestCombo;
+  maxLinesEl.textContent = records.maxLines;
+  bestComboBox.classList.toggle('is-new', newBest.combo);
+  maxLinesBox.classList.toggle('is-new', newBest.lines);
+  bestComboBox.title = newBest.combo ? '¡Nuevo mejor combo!' : '';
+  maxLinesBox.title = newBest.lines ? '¡Nuevo máximo de líneas!' : '';
+}
+
+// Guarda la puntuación pendiente con el nombre escrito (o "Anónimo").
+function commitPendingRecord() {
+  if (!pendingRecord) return;
+  const name = playerNameInput.value.trim().slice(0, NAME_MAX) || 'Anónimo';
+  pendingRecord.entry.name = name;
+  records.scores.splice(pendingRecord.rank, 0, pendingRecord.entry);
+  records.scores = records.scores.slice(0, MAX_RECORDS);
+  saveRecords();
+  try { localStorage.setItem(LAST_NAME_KEY, name); } catch (e) { /* sin persistencia */ }
+  savedRank = pendingRecord.rank;
+  pendingRecord = null;
+  newRecordForm.classList.add('hidden');
+  renderRecords();
 }
 
 function createBoard() {
@@ -214,6 +329,8 @@ function clearLines() {
       r++;
     }
   }
+  combo = cleared ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -309,6 +426,8 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
+  if (!current) return; // pantalla de inicio: solo tablero vacío
+
   // ghost
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
@@ -325,6 +444,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   clearCanvas(nextCtx, nextCanvas);
+  if (!next) return;
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -333,12 +453,67 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+const OVERLAY_TITLES = { start: 'TETRIS', pause: 'PAUSA', gameover: 'GAME OVER' };
+
+function showOverlay(mode) {
+  overlayMode = mode;
+  overlay.dataset.mode = mode;
+  overlayTitle.textContent = OVERLAY_TITLES[mode];
+  overlayScore.textContent = mode === 'gameover'
+    ? `Puntuación: ${score.toLocaleString()} · Líneas: ${lines} · Combo máx.: ${maxCombo}`
+    : '';
+  restartBtn.textContent = mode === 'start' ? 'Jugar' : 'Reiniciar';
+  recordsSection.classList.toggle('hidden', mode === 'pause');
+  newRecordForm.classList.toggle('hidden', !(mode === 'gameover' && pendingRecord));
+  renderRecords();
+  overlay.classList.remove('hidden');
+
+  if (mode === 'gameover' && pendingRecord) {
+    playerNameInput.focus();
+    playerNameInput.select();
+  } else if (mode !== 'pause') {
+    restartBtn.focus(); // Enter / Espacio para empezar
+  }
+}
+
+function showStart() {
+  board = createBoard();
+  current = null;
+  next = null;
+  score = 0;
+  lines = 0;
+  level = 1;
+  combo = 0;
+  maxCombo = 0;
+  paused = false;
+  gameOver = true; // bloquea teclado y pausa hasta pulsar "Jugar"
+  updateHUD();
+  draw();
+  drawNext();
+  showOverlay('start');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+
+  records = loadRecords(); // por si otra pestaña los cambió
+  newBest = { combo: maxCombo > records.bestCombo, lines: lines > records.maxLines };
+  if (newBest.combo) records.bestCombo = maxCombo;
+  if (newBest.lines) records.maxLines = lines;
+  if (newBest.combo || newBest.lines) saveRecords();
+
+  const rank = rankFor(score);
+  pendingRecord = rank === -1 ? null : { rank, entry: { name: '', score, lines, combo: maxCombo } };
+  savedRank = -1;
+  if (pendingRecord) {
+    newRecordMsg.textContent = rank === 0 ? '¡Nuevo récord! Puesto #1' : `¡Entras en el top! Puesto #${rank + 1}`;
+    let lastName = '';
+    try { lastName = localStorage.getItem(LAST_NAME_KEY) || ''; } catch (e) { /* sin persistencia */ }
+    playerNameInput.value = lastName;
+  }
+
+  showOverlay('gameover');
 }
 
 function showMenuView(view) {
@@ -416,6 +591,11 @@ function init() {
   score = 0;
   lines = 0;
   level = startLevel;
+  combo = 0;
+  maxCombo = 0;
+  pendingRecord = null;
+  savedRank = -1;
+  newBest = { combo: false, lines: false };
   paused = false;
   gameOver = false;
   ignoreRepeat = true;
@@ -427,11 +607,14 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  overlayMode = null;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // que Espacio no pulse botones
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement) return; // escribiendo el nombre
   if (e.target === skinSelect) return; // las flechas en el selector no mueven piezas
   if (e.code === 'KeyP' || e.code === 'Escape') {
     e.preventDefault();
@@ -472,7 +655,27 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  commitPendingRecord(); // si no pulsó "Guardar", se guarda igualmente con el nombre escrito
+  init();
+});
+
+newRecordForm.addEventListener('submit', e => {
+  e.preventDefault();
+  commitPendingRecord();
+  restartBtn.focus();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  resetRecordsBtn.blur();
+  if (!confirm('¿Borrar todos los récords? Esta acción no se puede deshacer.')) return;
+  records = emptyRecords();
+  saveRecords();
+  savedRank = -1;
+  newBest = { combo: false, lines: false };
+  if (pendingRecord) pendingRecord.rank = rankFor(pendingRecord.entry.score);
+  renderRecords();
+});
 
 for (let lvl = 1; lvl <= MAX_START_LEVEL; lvl++) {
   startLevelSelect.add(new Option(String(lvl), String(lvl)));
@@ -501,7 +704,7 @@ function applyTheme(theme) {
   themeColors.grid = style.getPropertyValue('--grid').trim();
   themeColors.highlight = style.getPropertyValue('--block-highlight').trim();
   // Redibujar para que el cambio se vea también en pausa o game over
-  if (board && current && next) {
+  if (board) {
     draw();
     drawNext();
   }
@@ -520,7 +723,7 @@ function applySkin(id) {
   skinSelect.value = id;
   try { localStorage.setItem(SKIN_STORAGE_KEY, id); } catch (_) { /* almacenamiento no disponible */ }
   // Redibujar al instante, también en pausa o game over
-  if (board && current && next) {
+  if (board) {
     draw();
     drawNext();
   }
@@ -544,4 +747,4 @@ skinSelect.addEventListener('change', () => {
 
 applyTheme('dark');
 applySkin(loadSkin());
-init();
+showStart();
